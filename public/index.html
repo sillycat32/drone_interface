@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drone Monitoring System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a1a;
+      color: #f0f0f0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: #242424;
+      border-radius: 8px;
+      border: 1px solid #333;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+    }
+
+    .header h1 i {
+      color: #ffffff;
+      font-size: 32px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: #2d2d2d;
+      border: 1px solid #444;
+      border-radius: 6px;
+      color: #ffffff;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      background: #ffffff;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .main-container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .camera-section {
+      position: relative;
+      margin-bottom: 30px;
+    }
+
+    .camera-card {
+      background: #242424;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .camera-card h2 {
+      font-size: 18px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .camera-card h2 i {
+      font-size: 20px;
+    }
+
+    .image-container-wrapper {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      align-items: start;
+    }
+
+    .image-wrapper {
+      grid-column: 1;
+    }
+
+    #image {
+      width: 100%;
+      height: 450px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      display: none;
+    }
+
+    .image-placeholder {
+      width: 100%;
+      height: 450px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a1a;
+      border-radius: 6px;
+      border: 2px dashed #444;
+      color: #666;
+      font-size: 18px;
+    }
+
+    .details-overlay {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 15px;
+      grid-column: 2;
+    }
+
+    .detail-box {
+      background: #242424;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 18px;
+    }
+
+    .detail-box h4 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-box h4 i {
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .detail-item {
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .detail-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .detail-label {
+      color: #888;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .detail-value {
+      font-weight: 700;
+      color: #ffffff;
+      font-family: 'Courier New', monospace;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+
+    .battery-bar {
+      width: 100%;
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .battery-fill {
+      height: 100%;
+      background: #ffffff;
+      border-radius: 2px;
+    }
+
+    .emergency-btn {
+      position: relative;
+      width: 100%;
+      height: 70px;
+      background: #d32f2f;
+      border: none;
+      border-radius: 4px;
+      color: white;
+      font-size: 28px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .emergency-btn:hover {
+      background: #b71c1c;
+      transform: scale(1.05);
+      box-shadow: 0 6px 16px rgba(211, 47, 47, 0.5);
+    }
+
+    .emergency-btn:active {
+      transform: scale(0.98);
+    }
+
+    .bottom-panels {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .panel {
+      background: #242424;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .panel:hover {
+      border-color: #555;
+      background: #2a2a2a;
+    }
+
+    .panel h3 {
+      font-size: 16px;
+      margin-bottom: 18px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .panel h3 i {
+      font-size: 18px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .info-item {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      padding: 14px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .info-item-label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .info-item-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      font-family: 'Courier New', monospace;
+    }
+
+    .mode-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      background: #2d2d2d;
+      border: 1px solid #444;
+      border-radius: 4px;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 768px) {
+      #image {
+        height: 300px;
+      }
+
+      .image-container-wrapper {
+        grid-template-columns: 1fr;
+      }
+
+      .details-overlay {
+        grid-column: 1;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .emergency-btn {
+        grid-column: 1 / -1;
+        height: 60px;
+        font-size: 24px;
+      }
+
+      .bottom-panels {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1><i class="fas fa-drone"></i> Drone Monitoring System</h1>
+    <div class="status-indicator">
+      <div class="status-dot"></div>
+      <span>Live</span>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <div class="camera-section">
+      <div class="camera-card">
+        <h2><i class="fas fa-camera"></i> Camera Feed</h2>
+        <div class="image-container-wrapper">
+          <div class="image-wrapper">
+            <img id="image" src="" alt="Drone Camera Feed">
+            <div class="image-placeholder">
+              <i class="fas fa-image"></i> No image yet
+            </div>
+          </div>
+          
+          <!-- Detail boxes and emergency button -->
+          <div class="details-overlay">
+            <div class="detail-box">
+              <h4><i class="fas fa-battery-full"></i> Battery</h4>
+              <div class="detail-item">
+                <div class="detail-label">Health</div>
+                <div class="detail-value" id="batteryHealth">--</div>
+              </div>
+              <div class="detail-item">
+                <div class="detail-label">Voltage</div>
+                <div class="detail-value" id="voltage">-- V</div>
+              </div>
+              <div class="detail-item">
+                <div class="detail-label">State of Charge</div>
+                <div class="detail-value" id="soc">--</div>
+                <div class="battery-bar">
+                  <div class="battery-fill" id="battery-fill" style="width: 0%; transition: width 0.3s ease;"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="detail-box">
+              <h4><i class="fas fa-info-circle"></i> Mode</h4>
+              <div class="detail-item" style="margin-bottom: 0;">
+                <span class="mode-badge" id="mode">--</span>
+              </div>
+            </div>
+            
+            <button class="emergency-btn" id="emergency" title="Emergency Stop">
+              <i class="fas fa-stop"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom panels for telemetry -->
+    <div class="bottom-panels">
+      <div class="panel">
+        <h3><i class="fas fa-map-pin"></i> Position</h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-item-label">X</div>
+            <div class="info-item-value" id="x">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Y</div>
+            <div class="info-item-value" id="y">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Z</div>
+            <div class="info-item-value" id="z">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Altitude</div>
+            <div class="info-item-value" id="altitude">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><i class="fas fa-compass"></i> Orientation</h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-item-label">Roll</div>
+            <div class="info-item-value" id="roll">--°</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Pitch</div>
+            <div class="info-item-value" id="pitch">--°</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Yaw</div>
+            <div class="info-item-value" id="yaw">--°</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Heading</div>
+            <div class="info-item-value" id="heading">--°</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><i class="fas fa-gauge"></i> Velocity</h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-item-label">Vx</div>
+            <div class="info-item-value" id="vx">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Vy</div>
+            <div class="info-item-value" id="vy">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Vz</div>
+            <div class="info-item-value" id="vz">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-item-label">Speed</div>
+            <div class="info-item-value" id="speed">--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    // Emergency stop
+    document.getElementById('emergency').addEventListener('click', () => {
+      socket.emit('emergency', 'stop');
+      alert('Emergency stop activated!');
+    });
+
+    // History for averaging battery SOC
+    let batterySocHistory = [];
+
+    // Receive telemetry
+    socket.on('telemetry', (data) => {
+      // Only update if value exists - preserve old value until new one arrives
+      if (data.x !== undefined) document.getElementById('x').textContent = data.x.toFixed(2);
+      if (data.y !== undefined) document.getElementById('y').textContent = data.y.toFixed(2);
+      if (data.z !== undefined) {
+        document.getElementById('z').textContent = data.z.toFixed(2);
+        document.getElementById('altitude').textContent = data.z.toFixed(2);
+      }
+      if (data.roll !== undefined) document.getElementById('roll').textContent = data.roll.toFixed(2) + '°';
+      if (data.pitch !== undefined) document.getElementById('pitch').textContent = data.pitch.toFixed(2) + '°';
+      if (data.yaw !== undefined) {
+        document.getElementById('yaw').textContent = data.yaw.toFixed(2) + '°';
+        document.getElementById('heading').textContent = data.yaw.toFixed(2) + '°';
+      }
+      
+      if (data.batteryHealth !== undefined) document.getElementById('batteryHealth').textContent = data.batteryHealth;
+      if (data.batteryVoltage !== undefined) document.getElementById('voltage').textContent = data.batteryVoltage.toFixed(2) + ' V';
+      
+      if (data.batterySoc !== undefined) {
+        batterySocHistory.push(data.batterySoc);
+        if (batterySocHistory.length > 10) {
+          batterySocHistory.shift();
+        }
+        if (batterySocHistory.length >= 10) {
+          const averageSoc = batterySocHistory.reduce((a, b) => a + b, 0) / batterySocHistory.length;
+          document.getElementById('soc').textContent = averageSoc.toFixed(0) + '%';
+          const batteryFill = document.getElementById('battery-fill');
+          batteryFill.style.width = averageSoc + '%';
+        }
+      }
+      
+      if (data.mode !== undefined) document.getElementById('mode').textContent = data.mode.toUpperCase();
+      
+      if (data.vx !== undefined) document.getElementById('vx').textContent = data.vx.toFixed(2);
+      if (data.vy !== undefined) document.getElementById('vy').textContent = data.vy.toFixed(2);
+      if (data.vz !== undefined) document.getElementById('vz').textContent = data.vz.toFixed(2);
+      
+      // Calculate speed
+      if (data.vx !== undefined && data.vy !== undefined && data.vz !== undefined) {
+        const speed = Math.sqrt(data.vx ** 2 + data.vy ** 2 + data.vz ** 2);
+        document.getElementById('speed').textContent = speed.toFixed(2);
+      }
+    });
+
+    // Receive image
+    socket.on('image', (data) => {
+      console.log('Image received, length:', data.length);
+      const img = document.getElementById('image');
+      const placeholder = document.querySelector('.image-placeholder');
+      if (data.startsWith('/9j/')) {
+        img.src = 'data:image/jpeg;base64,' + data;
+      } else {
+        img.src = 'data:image/png;base64,' + data;
+      }
+      img.style.display = 'block';
+      placeholder.style.display = 'none';
+      console.log('Image displayed');
+    });
+  </script>
+</body>
+</html>
